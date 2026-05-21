@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>IA Atleta Híbrido — Prescrição de Recuperação</title>
+    <meta name="description"
+        content="Sistema de IA prescritiva para atletas: insira seu treino e VFC e receba a recomendação de sono ideal para maximizar sua recuperação." />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="/static/style.css" />
+</head>
+
+<body class="min-h-screen text-gray-100">
+
+    <!-- Background gradient orbs -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+        <div class="absolute -top-40 -left-40 w-[600px] h-[600px] rounded-full bg-blue-600 opacity-5 blur-3xl"></div>
+        <div class="absolute top-1/2 -right-40 w-[500px] h-[500px] rounded-full bg-purple-600 opacity-5 blur-3xl"></div>
+        <div class="absolute -bottom-40 left-1/3 w-[400px] h-[400px] rounded-full bg-cyan-500 opacity-5 blur-3xl"></div>
+    </div>
+
+    <div class="relative z-10 max-w-6xl mx-auto px-4 py-10">
+
+        <!-- Header -->
+        <header class="text-center mb-12">
+            <div class="badge badge-blue mb-4">
+                <span class="w-2 h-2 rounded-full bg-blue-400 animate-pulse"></span>
+                IA Prescritiva · Análise de Recuperação
+            </div>
+            <h1
+                class="text-4xl md:text-5xl font-extrabold mb-3 bg-gradient-to-r from-blue-400 via-cyan-300 to-teal-400 bg-clip-text text-transparent">
+                Atleta Híbrido
+            </h1>
+            <p class="text-gray-400 text-lg max-w-xl mx-auto">
+                Insira os dados do seu treino e sua VFC de hoje.<br />
+                A IA simulará quanto sono você precisa para alta performance amanhã.
+            </p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+
+            <!-- ===== PAINEL DE ENTRADA ===== -->
+            <aside class="lg:col-span-2 space-y-5">
+
+                <!-- VFC -->
+                <div class="glass-card rounded-2xl p-6 glow-blue">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <p class="text-xs text-gray-500 uppercase tracking-widest font-semibold">VFC (HRV)</p>
+                            <p class="text-gray-400 text-sm mt-0.5">Variabilidade da Frequência Cardíaca</p>
+                        </div>
+                        <div class="text-right">
+                            <span id="hrv-display" class="text-3xl font-bold text-blue-400">55</span>
+                            <span class="text-gray-500 text-sm ml-1">ms</span>
+                        </div>
+                    </div>
+                    <input id="hrv-slider" type="range" min="10" max="120" value="55" class="w-full"
+                        style="background: linear-gradient(to right, #63b3ed 0%, #63b3ed 40%, rgba(255,255,255,0.1) 40%)">
+                    <div class="flex justify-between text-xs text-gray-600 mt-2">
+                        <span>10 ms (baixo)</span><span>120 ms (excelente)</span>
+                    </div>
+                </div>
+
+                <!-- Tipo de Treino -->
+                <div class="glass-card rounded-2xl p-6">
+                    <p class="text-xs text-gray-500 uppercase tracking-widest font-semibold mb-3">Tipo de Treino</p>
+                    <div id="workout-type-group" class="flex flex-wrap gap-2">
+                        <button class="workout-btn active" data-value="none">🛌 Descanso</button>
+                        <button class="workout-btn" data-value="walk">🚶 Caminhada</button>
+                        <button class="workout-btn" data-value="run">🏃 Corrida</button>
+                        <button class="workout-btn" data-value="cycling">🚴 Ciclismo</button>
+                        <button class="workout-btn" data-value="strength">🏋️ Musculação</button>
+                        <button class="workout-btn" data-value="yoga">🧘 Yoga</button>
+                        <button class="workout-btn" data-value="mixed">⚡ Misto</button>
+                    </div>
+                </div>
+
+                <!-- Duração do Treino -->
+                <div class="glass-card rounded-2xl p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <p class="text-xs text-gray-500 uppercase tracking-widest font-semibold">Duração do Treino
+                            </p>
+                            <p class="text-gray-400 text-sm mt-0.5">Minutos de atividade hoje</p>
+                        </div>
+                        <div class="text-right">
+                            <span id="minutes-display" class="text-3xl font-bold text-purple-400">45</span>
+                            <span class="text-gray-500 text-sm ml-1">min</span>
+                        </div>
+                    </div>
+                    <input id="minutes-slider" type="range" min="0" max="180" value="45" class="w-full"
+                        style="background: linear-gradient(to right, #b794f4 0%, #b794f4 25%, rgba(255,255,255,0.1) 25%)">
+                    <div class="flex justify-between text-xs text-gray-600 mt-2">
+                        <span>0 min</span><span>180 min</span>
+                    </div>
+                </div>
+
+                <!-- Botão -->
+                <button id="btn-prescribe"
+                    class="w-full py-4 rounded-2xl font-bold text-base bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-400 hover:to-cyan-400 text-white transition-all duration-200 shadow-lg shadow-blue-500/20 active:scale-95">
+                    ✦ Analisar Recuperação
+                </button>
+            </aside>
+
+            <!-- ===== RESULTADOS ===== -->
+            <main class="lg:col-span-3 space-y-5">
+
+                <!-- Cards de prescrição -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <!-- Sono Mínimo -->
+                    <div id="card-sono-min" class="glass-card rounded-2xl p-5 text-center glow-orange">
+                        <p class="text-xs text-gray-500 uppercase tracking-widest font-semibold mb-2">Sono Mínimo</p>
+                        <p id="val-sono-min" class="result-value text-orange-400">—</p>
+                        <p class="text-gray-500 text-xs mt-1">horas para risco &lt; 30%</p>
+                    </div>
+                    <!-- Sono Ótimo -->
+                    <div id="card-sono-otimo" class="glass-card rounded-2xl p-5 text-center glow-green">
+                        <p class="text-xs text-gray-500 uppercase tracking-widest font-semibold mb-2">Sono Ótimo</p>
+                        <p id="val-sono-otimo" class="result-value text-green-400">—</p>
+                        <p class="text-gray-500 text-xs mt-1">horas para máx. recuperação</p>
+                    </div>
+                    <!-- Score Máximo -->
+                    <div id="card-score" class="glass-card rounded-2xl p-5 text-center glow-blue">
+                        <p class="text-xs text-gray-500 uppercase tracking-widest font-semibold mb-2">Score Máximo</p>
+                        <p id="val-score" class="result-value text-blue-400">—</p>
+                        <p class="text-gray-500 text-xs mt-1">recovery score [-1 a +1]</p>
+                    </div>
+                </div>
+
+                <!-- Prescrição textual -->
+                <div id="prescription-box" class="glass-card rounded-2xl p-6 hidden">
+                    <p class="text-xs text-gray-500 uppercase tracking-widest font-semibold mb-3">Prescrição da IA</p>
+                    <div id="prescription-text" class="space-y-3 text-sm text-gray-300 leading-relaxed"></div>
+                </div>
+
+                <!-- Gráfico -->
+                <div class="glass-card rounded-2xl p-6">
+                    <div class="flex items-center justify-between mb-5">
+                        <div>
+                            <p class="text-xs text-gray-500 uppercase tracking-widest font-semibold">Simulação de
+                                Cenários</p>
+                            <p class="text-gray-400 text-sm mt-0.5">Sono vs. Recuperação e Risco de Fadiga</p>
+                        </div>
+                        <div class="flex gap-3 text-xs">
+                            <span class="flex items-center gap-1.5"><span
+                                    class="w-3 h-3 rounded-full bg-blue-400 inline-block"></span>Recovery</span>
+                            <span class="flex items-center gap-1.5"><span
+                                    class="w-3 h-3 rounded-full bg-orange-400 inline-block"></span>Fadiga</span>
+                        </div>
+                    </div>
+                    <div id="chart-placeholder" class="flex flex-col items-center justify-center h-52 text-gray-600">
+                        <svg class="w-12 h-12 mb-3 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                        </svg>
+                        <p class="text-sm">Clique em "Analisar Recuperação" para ver a simulação</p>
+                    </div>
+                    <canvas id="recovery-chart" class="hidden" height="200"></canvas>
+                </div>
+
+                <!-- Tabela de cenários -->
+                <div id="table-section" class="glass-card rounded-2xl p-6 hidden">
+                    <p class="text-xs text-gray-500 uppercase tracking-widest font-semibold mb-4">Tabela de Cenários de
+                        Sono</p>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead>
+                                <tr class="text-gray-500 text-xs uppercase border-b border-white/5">
+                                    <th class="pb-3 text-left">Sono (h)</th>
+                                    <th class="pb-3 text-center">Recovery Score</th>
+                                    <th class="pb-3 text-center">Risco de Fadiga</th>
+                                    <th class="pb-3 text-right">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="scenarios-tbody" class="divide-y divide-white/5"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+
+        <footer class="mt-12 text-center text-xs text-gray-600">
+            IA Atleta Híbrido · Análise prescritiva com Random Forest · Dataset sintético para fins acadêmicos
+        </footer>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+
+</html>

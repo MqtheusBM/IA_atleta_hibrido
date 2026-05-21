@@ -1,0 +1,147 @@
+* {
+    font-family: 'Inter', sans-serif;
+}
+
+body {
+    background: #0a0e1a;
+}
+
+.glass {
+    background: rgba(255, 255, 255, 0.04);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.glass-card {
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    transition: all 0.3s ease;
+}
+
+.glass-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(99, 179, 237, 0.3);
+}
+
+/* Slider custom */
+input[type=range] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 6px;
+    border-radius: 3px;
+    outline: none;
+}
+
+input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #63b3ed;
+    cursor: pointer;
+    box-shadow: 0 0 0 4px rgba(99, 179, 237, 0.2);
+    transition: box-shadow 0.2s;
+}
+
+input[type=range]::-webkit-slider-thumb:hover {
+    box-shadow: 0 0 0 8px rgba(99, 179, 237, 0.3);
+}
+
+.glow-blue {
+    box-shadow: 0 0 30px rgba(99, 179, 237, 0.15);
+}
+
+.glow-green {
+    box-shadow: 0 0 30px rgba(72, 187, 120, 0.15);
+}
+
+.glow-red {
+    box-shadow: 0 0 30px rgba(252, 129, 74, 0.15);
+}
+
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.badge-blue {
+    background: rgba(99, 179, 237, 0.15);
+    color: #63b3ed;
+    border: 1px solid rgba(99, 179, 237, 0.3);
+}
+
+.badge-green {
+    background: rgba(72, 187, 120, 0.15);
+    color: #48bb78;
+    border: 1px solid rgba(72, 187, 120, 0.3);
+}
+
+.badge-orange {
+    background: rgba(252, 129, 74, 0.15);
+    color: #fc814a;
+    border: 1px solid rgba(252, 129, 74, 0.3);
+}
+
+.workout-btn {
+    padding: 8px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #a0aec0;
+    background: rgba(255, 255, 255, 0.04);
+    transition: all 0.2s ease;
+}
+
+.workout-btn:hover {
+    border-color: rgba(99, 179, 237, 0.4);
+    color: #63b3ed;
+}
+
+.workout-btn.active {
+    background: rgba(99, 179, 237, 0.15);
+    border-color: #63b3ed;
+    color: #63b3ed;
+}
+
+.result-value {
+    font-size: 2.5rem;
+    font-weight: 800;
+    letter-spacing: -1px;
+}
+
+@keyframes pulse-glow {
+    0%,
+    100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.6;
+    }
+}
+
+.loading {
+    animation: pulse-glow 1.2s infinite;
+}
+
+.score-bar-track {
+    background: rgba(255, 255, 255, 0.07);
+    border-radius: 999px;
+    height: 8px;
+    overflow: hidden;
+}
+
+.score-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.8s cubic-bezier(.4, 0, .2, 1);
+}
