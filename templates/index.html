@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="/static/style.css" />
 </head>
 
-<body class="min-h-screen text-gray-100">
+<body class="text-gray-100">
 
     <!-- Background gradient orbs -->
     <div class="fixed inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
@@ -23,34 +23,25 @@
         <div class="absolute -bottom-40 left-1/3 w-[400px] h-[400px] rounded-full bg-cyan-500 opacity-5 blur-3xl"></div>
     </div>
 
-    <div class="relative z-10 max-w-6xl mx-auto px-4 py-10">
+    <!-- ===== PAGE LAYOUT: sidebar esquerda + conteúdo principal ===== -->
+    <div class="page-layout">
 
-        <!-- Header -->
-        <header class="text-center mb-12">
-            <div class="badge badge-blue mb-4">
-                <span class="w-2 h-2 rounded-full bg-blue-400 animate-pulse"></span>
-                IA Prescritiva · Análise de Recuperação
-            </div>
-            <h1
-                class="text-4xl md:text-5xl font-extrabold mb-3 bg-gradient-to-r from-blue-400 via-cyan-300 to-teal-400 bg-clip-text text-transparent">
-                Atleta Híbrido
-            </h1>
-            <p class="text-gray-400 text-lg max-w-xl mx-auto">
-                Insira os dados do seu treino e sua VFC de hoje.<br />
-                A IA simulará quanto sono você precisa para alta performance amanhã.
-            </p>
-        </header>
-
-        <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
-
-            <!-- ===== PAINEL DE ENTRADA ===== -->
-            <aside class="lg:col-span-2 space-y-5">
+        <!-- ===== SIDEBAR ===== -->
+        <div class="sidebar-wrapper" id="sidebar-wrapper">
+            <aside id="athlete-panel" class="sidebar-inner space-y-5">
+                <div class="border-l-4 border-blue-500 pl-3 py-1 mb-2">
+                    <h2 class="text-lg font-bold text-gray-200">Painel do Atleta</h2>
+                    <p class="text-xs text-gray-500">Dados fisiológicos e histórico de treinos inseridos por você</p>
+                </div>
 
                 <!-- VFC -->
                 <div class="glass-card rounded-2xl p-6 glow-blue">
                     <div class="flex items-center justify-between mb-4">
                         <div>
-                            <p class="text-xs text-gray-500 uppercase tracking-widest font-semibold">VFC (HRV)</p>
+                            <div class="flex items-center gap-2">
+                                <p class="text-xs text-gray-500 uppercase tracking-widest font-semibold">VFC (HRV)</p>
+                                <span class="badge-user-input">Entrada do Atleta</span>
+                            </div>
                             <p class="text-gray-400 text-sm mt-0.5">Variabilidade da Frequência Cardíaca</p>
                         </div>
                         <div class="text-right">
@@ -65,66 +56,193 @@
                     </div>
                 </div>
 
-                <!-- Tipo de Treino -->
-                <div class="glass-card rounded-2xl p-6">
-                    <p class="text-xs text-gray-500 uppercase tracking-widest font-semibold mb-3">Tipo de Treino</p>
-                    <div id="workout-type-group" class="flex flex-wrap gap-2">
-                        <button class="workout-btn active" data-value="none">🛌 Descanso</button>
-                        <button class="workout-btn" data-value="walk">🚶 Caminhada</button>
-                        <button class="workout-btn" data-value="run">🏃 Corrida</button>
-                        <button class="workout-btn" data-value="cycling">🚴 Ciclismo</button>
-                        <button class="workout-btn" data-value="strength">🏋️ Musculação</button>
-                        <button class="workout-btn" data-value="yoga">🧘 Yoga</button>
-                        <button class="workout-btn" data-value="mixed">⚡ Misto</button>
-                    </div>
-                </div>
-
-                <!-- Duração do Treino -->
+                <!-- Treinos de Hoje -->
                 <div class="glass-card rounded-2xl p-6">
                     <div class="flex items-center justify-between mb-4">
-                        <div>
-                            <p class="text-xs text-gray-500 uppercase tracking-widest font-semibold">Duração do Treino
-                            </p>
-                            <p class="text-gray-400 text-sm mt-0.5">Minutos de atividade hoje</p>
-                        </div>
-                        <div class="text-right">
-                            <span id="minutes-display" class="text-3xl font-bold text-purple-400">45</span>
-                            <span class="text-gray-500 text-sm ml-1">min</span>
+                        <div class="flex items-center gap-2">
+                            <p class="text-xs text-gray-500 uppercase tracking-widest font-semibold">🏅 Treinos de Hoje</p>
+                            <span class="badge-user-input">Entrada do Atleta</span>
                         </div>
                     </div>
-                    <input id="minutes-slider" type="range" min="0" max="180" value="45" class="w-full"
-                        style="background: linear-gradient(to right, #b794f4 0%, #b794f4 25%, rgba(255,255,255,0.1) 25%)">
-                    <div class="flex justify-between text-xs text-gray-600 mt-2">
-                        <span>0 min</span><span>180 min</span>
+
+                    <!-- Form: tipo + minutos -->
+                    <div class="flex gap-2 mb-3">
+                        <select id="new-workout-type" class="workout-select flex-1 min-w-0">
+                            <option value="run">🏃 Corrida</option>
+                            <option value="walk">🚶 Caminhada</option>
+                            <option value="cycling">🚴 Ciclismo</option>
+                            <option value="strength">🏋️ Musculação</option>
+                            <option value="yoga">🧘 Yoga</option>
+                            <option value="mixed">⚡ Misto</option>
+                            <option value="none">🛌 Descanso</option>
+                        </select>
+                        <input id="new-workout-minutes" type="number" min="1" max="300" value="45"
+                            placeholder="min" class="workout-minutes-input">
+                    </div>
+
+                    <!-- Período do dia -->
+                    <div id="period-toggle-group" class="flex gap-2 mb-3">
+                        <button class="period-btn active" data-period="morning">🌅 Manhã</button>
+                        <button class="period-btn" data-period="afternoon">☀️ Tarde</button>
+                        <button class="period-btn" data-period="night">🌙 Noite</button>
+                    </div>
+
+                    <!-- Botão adicionar -->
+                    <button id="btn-add-workout"
+                        class="w-full py-2 rounded-xl text-sm font-semibold border border-white/10 hover:border-blue-400/50 bg-white/5 hover:bg-blue-500/10 text-gray-400 hover:text-blue-400 transition-all duration-200 mb-3">
+                        + Adicionar Treino
+                    </button>
+
+                    <!-- Alerta de treino noturno intenso -->
+                    <div id="night-warning" class="night-warning hidden mb-3">
+                        🌙 <strong>Atenção!</strong> Treino intenso à noite eleva a temperatura corporal e adrenalina, podendo reduzir sua eficiência de sono em até 8%. Considere antecipar para antes das 19h.
+                    </div>
+
+                    <!-- Lista de chips -->
+                    <div id="workout-chips" class="space-y-2">
+                        <p class="text-center text-gray-600 text-xs py-3">Nenhum treino registrado hoje</p>
+                    </div>
+
+                    <!-- Resumo acumulado -->
+                    <div id="workout-summary-bar" class="hidden mt-3 pt-3 border-t border-white/5 flex justify-between text-xs text-gray-500">
+                        <span>Total: <strong id="summary-total-min" class="text-gray-300">0 min</strong></span>
+                        <span>Dominante: <strong id="summary-dominant" class="text-blue-400">—</strong></span>
                     </div>
                 </div>
 
-                <!-- Botão -->
+                <!-- Nível de Estresse -->
+                <div class="glass-card rounded-2xl p-6 glow-red">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <p class="text-xs text-gray-500 uppercase tracking-widest font-semibold">Nível de Estresse</p>
+                                <span class="badge-user-input">Entrada do Atleta</span>
+                            </div>
+                            <p class="text-gray-400 text-sm mt-0.5">Psicológico e físico acumulado hoje</p>
+                        </div>
+                        <div class="text-right">
+                            <span id="stress-display" class="text-3xl font-bold text-red-400">30</span>
+                            <span class="text-gray-500 text-sm ml-1">/ 100</span>
+                        </div>
+                    </div>
+                    <input id="stress-slider" type="range" min="0" max="100" value="30"
+                        class="w-full stress-slider"
+                        style="background: linear-gradient(to right, #fc8181 0%, #fc8181 30%, rgba(255,255,255,0.1) 30%)" />
+                    <div class="flex justify-between text-xs text-gray-600 mt-2">
+                        <span>0 (relaxado)</span><span>100 (extremo)</span>
+                    </div>
+                    <div id="stress-label" class="mt-2 text-center text-xs font-semibold text-green-400">🟢 Relaxado</div>
+                </div>
+
+                <!-- Consumo de Álcool -->
+                <div class="glass-card rounded-2xl p-6 glow-amber">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <p class="text-xs text-gray-500 uppercase tracking-widest font-semibold">Álcool Consumido</p>
+                                <span class="badge-user-input">Entrada do Atleta</span>
+                            </div>
+                            <p class="text-gray-400 text-sm mt-0.5">Doses ingeridas ontem ou hoje</p>
+                        </div>
+                        <div class="text-right">
+                            <span id="alcohol-display" class="text-3xl font-bold text-amber-400">0</span>
+                            <span class="text-gray-500 text-sm ml-1">dose(s)</span>
+                        </div>
+                    </div>
+                    <input id="alcohol-slider" type="range" min="0" max="10" step="1" value="0"
+                        class="w-full alcohol-slider"
+                        style="background: rgba(255,255,255,0.1)" />
+                    <div class="flex justify-between text-xs text-gray-600 mt-2">
+                        <span>0 (nenhuma)</span><span>10 (alto)</span>
+                    </div>
+                    <div id="alcohol-label" class="mt-2 text-center text-xs font-semibold text-green-400">🟢 Sem consumo</div>
+                </div>
+
+                <!-- Carga Histórica (Opcional) -->
+                <div class="glass-card rounded-2xl p-6 glow-blue">
+                    <details class="group">
+                        <summary class="flex items-center justify-between cursor-pointer list-none">
+                            <div class="flex items-center gap-2">
+                                <p class="text-xs text-gray-500 uppercase tracking-widest font-semibold">📈 Carga Histórica (Opcional)</p>
+                                <span class="badge-user-input">Entrada do Atleta</span>
+                            </div>
+                            <span class="transition-transform duration-200 group-open:rotate-180 text-gray-500 text-xs">▼</span>
+                        </summary>
+                        <div class="mt-4 space-y-4 pt-3 border-t border-white/5">
+                            <p class="text-xs text-gray-400 leading-relaxed">
+                                Insira a média diária de minutos de treino dos dias anteriores para calcular o ACWR real (em vez de usar a estimativa padrão).
+                            </p>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label for="historic-acute-load" class="block text-[11px] text-gray-400 mb-1">Últimos 6 dias (méd. min)</label>
+                                    <input id="historic-acute-load" type="number" min="0" max="300" placeholder="Mediana: ~30" class="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-blue-400/50">
+                                </div>
+                                <div>
+                                    <label for="historic-chronic-load" class="block text-[11px] text-gray-400 mb-1">Últimos 27 dias (méd. min)</label>
+                                    <input id="historic-chronic-load" type="number" min="0" max="300" placeholder="Mediana: ~30" class="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-blue-400/50">
+                                </div>
+                            </div>
+                        </div>
+                    </details>
+                </div>
+
+                <!-- Botão Analisar -->
                 <button id="btn-prescribe"
                     class="w-full py-4 rounded-2xl font-bold text-base bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-400 hover:to-cyan-400 text-white transition-all duration-200 shadow-lg shadow-blue-500/20 active:scale-95">
-                    ✦ Analisar Recuperação
+                    ❆ Analisar Recuperação
                 </button>
             </aside>
+        </div><!-- /.sidebar-wrapper -->
+
+        <!-- Botão toggle — sempre visível, fixado no limite da sidebar -->
+        <button id="sidebar-toggle" class="sidebar-toggle-btn" title="Recolher painel" data-tip="Recolher">
+            <span id="sidebar-toggle-icon">‹</span>
+        </button>
+
+        <!-- ===== CONTEÚDO PRINCIPAL ===== -->
+        <div class="main-content">
+
+            <!-- Header -->
+            <header class="text-center mb-10">
+                <div class="badge badge-blue mb-4">
+                    <span class="w-2 h-2 rounded-full bg-blue-400 animate-pulse"></span>
+                    IA Prescritiva · Análise de Recuperação
+                </div>
+                <h1 class="text-4xl md:text-5xl font-extrabold mb-3 bg-gradient-to-r from-blue-400 via-cyan-300 to-teal-400 bg-clip-text text-transparent">
+                    Atleta Híbrido
+                </h1>
+                <p class="text-gray-400 text-lg max-w-xl mx-auto">
+                    Insira os dados do seu treino e sua VFC de hoje.<br />
+                    A IA simulará quanto sono você precisa para alta performance amanhã.
+                </p>
+            </header>
 
             <!-- ===== RESULTADOS ===== -->
-            <main class="lg:col-span-3 space-y-5">
+            <main id="results-main" class="results-area space-y-5">
+                <div class="border-l-4 border-cyan-500 pl-3 py-1 mb-2">
+                    <h2 class="text-lg font-bold text-gray-200">Diagnóstico &amp; Simulações</h2>
+                    <p class="text-xs text-gray-500">Análise preditiva e fisiológica gerada pela inteligência artificial</p>
+                </div>
 
                 <!-- Cards de prescrição -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <!-- Sono Mínimo -->
-                    <div id="card-sono-min" class="glass-card rounded-2xl p-5 text-center glow-orange">
+                    <div id="card-sono-min" class="glass-card rounded-2xl p-5 text-center glow-orange relative pt-8">
+                        <span class="badge-ai-prediction absolute top-2 right-2">Predição de IA</span>
                         <p class="text-xs text-gray-500 uppercase tracking-widest font-semibold mb-2">Sono Mínimo</p>
                         <p id="val-sono-min" class="result-value text-orange-400">—</p>
                         <p class="text-gray-500 text-xs mt-1">horas para risco &lt; 30%</p>
                     </div>
                     <!-- Sono Ótimo -->
-                    <div id="card-sono-otimo" class="glass-card rounded-2xl p-5 text-center glow-green">
+                    <div id="card-sono-otimo" class="glass-card rounded-2xl p-5 text-center glow-green relative pt-8">
+                        <span class="badge-ai-prediction absolute top-2 right-2">Predição de IA</span>
                         <p class="text-xs text-gray-500 uppercase tracking-widest font-semibold mb-2">Sono Ótimo</p>
                         <p id="val-sono-otimo" class="result-value text-green-400">—</p>
                         <p class="text-gray-500 text-xs mt-1">horas para máx. recuperação</p>
                     </div>
                     <!-- Score Máximo -->
-                    <div id="card-score" class="glass-card rounded-2xl p-5 text-center glow-blue">
+                    <div id="card-score" class="glass-card rounded-2xl p-5 text-center glow-blue relative pt-8">
+                        <span class="badge-ai-prediction absolute top-2 right-2">Predição de IA</span>
                         <p class="text-xs text-gray-500 uppercase tracking-widest font-semibold mb-2">Score Máximo</p>
                         <p id="val-score" class="result-value text-blue-400">—</p>
                         <p class="text-gray-500 text-xs mt-1">recovery score [-1 a +1]</p>
@@ -132,61 +250,135 @@
                 </div>
 
                 <!-- Prescrição textual -->
-                <div id="prescription-box" class="glass-card rounded-2xl p-6 hidden">
+                <div id="prescription-box" class="glass-card rounded-2xl p-6 hidden relative pt-8">
+                    <span class="badge-ai-prediction absolute top-2 right-2">Predição de IA</span>
                     <p class="text-xs text-gray-500 uppercase tracking-widest font-semibold mb-3">Prescrição da IA</p>
                     <div id="prescription-text" class="space-y-3 text-sm text-gray-300 leading-relaxed"></div>
                 </div>
 
-                <!-- Gráfico -->
-                <div class="glass-card rounded-2xl p-6">
-                    <div class="flex items-center justify-between mb-5">
-                        <div>
-                            <p class="text-xs text-gray-500 uppercase tracking-widest font-semibold">Simulação de
-                                Cenários</p>
-                            <p class="text-gray-400 text-sm mt-0.5">Sono vs. Recuperação e Risco de Fadiga</p>
-                        </div>
-                        <div class="flex gap-3 text-xs">
-                            <span class="flex items-center gap-1.5"><span
-                                    class="w-3 h-3 rounded-full bg-blue-400 inline-block"></span>Recovery</span>
-                            <span class="flex items-center gap-1.5"><span
-                                    class="w-3 h-3 rounded-full bg-orange-400 inline-block"></span>Fadiga</span>
-                        </div>
-                    </div>
-                    <div id="chart-placeholder" class="flex flex-col items-center justify-center h-52 text-gray-600">
-                        <svg class="w-12 h-12 mb-3 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                        </svg>
-                        <p class="text-sm">Clique em "Analisar Recuperação" para ver a simulação</p>
-                    </div>
-                    <canvas id="recovery-chart" class="hidden" height="200"></canvas>
-                </div>
+                <!-- ===== GRID DE GRÁFICOS ===== -->
 
-                <!-- Tabela de cenários -->
-                <div id="table-section" class="glass-card rounded-2xl p-6 hidden">
-                    <p class="text-xs text-gray-500 uppercase tracking-widest font-semibold mb-4">Tabela de Cenários de
-                        Sono</p>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-sm">
-                            <thead>
-                                <tr class="text-gray-500 text-xs uppercase border-b border-white/5">
-                                    <th class="pb-3 text-left">Sono (h)</th>
-                                    <th class="pb-3 text-center">Recovery Score</th>
-                                    <th class="pb-3 text-center">Risco de Fadiga</th>
-                                    <th class="pb-3 text-right">Status</th>
-                                </tr>
-                            </thead>
-                            <tbody id="scenarios-tbody" class="divide-y divide-white/5"></tbody>
-                        </table>
+                <!-- LINHA 1: 3 colunas -->
+                <div class="charts-grid-row charts-row-3">
+
+                    <!-- Cell 1: Simulação de Cenários -->
+                    <div class="chart-cell" id="cell-recovery" data-chart-id="recovery">
+                        <button class="chart-expand-btn" title="Expandir gráfico" onclick="openChartModal('recovery')">&#x2922;</button>
+                        <span class="badge-ai-prediction absolute top-2 right-10">Predição de IA</span>
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <p class="text-xs text-gray-500 uppercase tracking-widest font-semibold">Simulação de Cenários</p>
+                                <p class="text-gray-400 text-sm mt-0.5">Sono vs. Recuperação e Risco de Fadiga</p>
+                            </div>
+                            <div class="flex gap-3 text-xs">
+                                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-blue-400 inline-block"></span>Recovery</span>
+                                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-orange-400 inline-block"></span>Fadiga</span>
+                            </div>
+                        </div>
+                        <div id="chart-placeholder" class="flex flex-col items-center justify-center h-44 text-gray-600">
+                            <svg class="w-10 h-10 mb-3 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                    d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2m0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                            </svg>
+                            <p class="text-sm">Clique em "Analisar Recuperação"</p>
+                        </div>
+                        <canvas id="recovery-chart" class="hidden" height="180"></canvas>
                     </div>
-                </div>
+
+                    <!-- Cell 2: Perfil do Atleta (Radar) -->
+                    <div class="chart-cell hidden" id="cell-radar" data-chart-id="radar">
+                        <button class="chart-expand-btn" title="Expandir gráfico" onclick="openChartModal('radar')">&#x2922;</button>
+                        <span class="badge-system-calc absolute top-2 right-10">Cálculo Fisiológico</span>
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <p class="text-xs text-gray-500 uppercase tracking-widest font-semibold">Perfil do Atleta</p>
+                                <p class="text-gray-400 text-sm mt-0.5">Prontidão multidimensional normalizada</p>
+                            </div>
+                            <div class="flex gap-3 text-xs">
+                                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-cyan-400 inline-block"></span>Atleta</span>
+                                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full border border-gray-500 inline-block" style="background:rgba(255,255,255,0.05)"></span>Ideal</span>
+                            </div>
+                        </div>
+                        <canvas id="radar-chart" height="240"></canvas>
+                    </div>
+
+                    <!-- Cell 3: Estágios do Sono -->
+                    <div class="chart-cell hidden" id="cell-sleep-stages" data-chart-id="sleep-stages">
+                        <button class="chart-expand-btn" title="Expandir gráfico" onclick="openChartModal('sleep-stages')">&#x2922;</button>
+                        <span class="badge-system-calc absolute top-2 right-10">Cálculo Fisiológico</span>
+                        <div class="mb-4">
+                            <p class="text-xs text-gray-500 uppercase tracking-widest font-semibold">Estágios do Sono por Cenário</p>
+                            <p class="text-gray-400 text-sm mt-0.5">Distribuição REM / Profundo / Leve</p>
+                        </div>
+                        <div class="flex gap-4 text-xs mb-3">
+                            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full inline-block" style="background:#805ad5"></span>REM</span>
+                            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full inline-block" style="background:#3182ce"></span>Profundo</span>
+                            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full inline-block" style="background:#4a5568"></span>Leve</span>
+                        </div>
+                        <canvas id="sleep-stages-chart" height="180"></canvas>
+                    </div>
+
+                </div><!-- /.charts-row-3 -->
+
+                <!-- LINHA 2: 2 colunas -->
+                <div class="charts-grid-row charts-row-2">
+
+                    <!-- Cell 4: Benchmark do Dataset -->
+                    <div class="chart-cell hidden" id="cell-benchmark" data-chart-id="benchmark">
+                        <button class="chart-expand-btn" title="Expandir gráfico" onclick="openChartModal('benchmark')">&#x2922;</button>
+                        <span class="badge-system-calc absolute top-2 right-10">Estatística do Dataset</span>
+                        <div class="mb-4">
+                            <p class="text-xs text-gray-500 uppercase tracking-widest font-semibold">Benchmark do Dataset</p>
+                            <p class="text-gray-400 text-sm mt-0.5">Você vs. média dos <strong class="text-gray-200">300 atletas</strong> · <span class="text-gray-500">55.200 registros</span></p>
+                        </div>
+                        <div class="flex gap-4 text-xs mb-4">
+                            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full inline-block" style="background:#22d3ee"></span>Você (hoje)</span>
+                            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full inline-block" style="background:rgba(99,179,237,0.5)"></span>Dataset avg</span>
+                        </div>
+                        <canvas id="benchmark-chart" height="160"></canvas>
+                    </div>
+
+                    <!-- Cell 5: Tabela de Cenários -->
+                    <div class="chart-cell hidden" id="cell-table" data-chart-id="table">
+                        <button class="chart-expand-btn" title="Expandir tabela" onclick="openChartModal('table')">&#x2922;</button>
+                        <span class="badge-ai-prediction absolute top-2 right-10">Predição de IA</span>
+                        <p class="text-xs text-gray-500 uppercase tracking-widest font-semibold mb-4">Tabela de Cenários de Sono</p>
+                        <div class="overflow-y-auto" style="max-height: 260px;">
+                            <table class="w-full text-sm">
+                                <thead class="sticky top-0" style="background: rgba(10,14,26,0.95);">
+                                    <tr class="text-gray-500 text-xs uppercase border-b border-white/5">
+                                        <th class="pb-3 text-left">Sono (h)</th>
+                                        <th class="pb-3 text-center">Recovery Score</th>
+                                        <th class="pb-3 text-center">Risco de Fadiga</th>
+                                        <th class="pb-3 text-right">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="scenarios-tbody" class="divide-y divide-white/5"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </div><!-- /.charts-row-2 -->
 
             </main>
-        </div>
 
-        <footer class="mt-12 text-center text-xs text-gray-600">
-            IA Atleta Híbrido · Análise prescritiva com Random Forest · Dataset sintético para fins acadêmicos
-        </footer>
+            <footer class="mt-12 mb-8 text-center text-xs text-gray-600">
+                IA Atleta Híbrido · Análise prescritiva com Random Forest · Dataset sintético para fins acadêmicos
+            </footer>
+
+        </div><!-- /.main-content -->
+
+    </div><!-- /.page-layout -->
+
+    <!-- ===== MODAL DE EXPANSÃO ===== -->
+    <div id="chart-modal-overlay" class="chart-modal-overlay hidden" onclick="closeChartModal()">
+        <div id="chart-modal-inner" class="chart-modal-inner" onclick="event.stopPropagation()">
+            <div class="chart-modal-header">
+                <h3 id="chart-modal-title" class="text-base font-bold text-gray-200"></h3>
+                <button class="chart-modal-close" onclick="closeChartModal()" title="Fechar">&#x2715;</button>
+            </div>
+            <div id="chart-modal-body" class="chart-modal-body"></div>
+        </div>
     </div>
 
     <script src="/static/app.js"></script>

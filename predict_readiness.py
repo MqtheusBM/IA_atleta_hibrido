@@ -113,20 +113,63 @@ plt.savefig("grafico_2_dispersao_hrv_estresse.png")
 plt.close()
 print("       [OK] grafico_2_dispersao_hrv_estresse.png")
 
-# Gráfico 3: Matriz de Correlação
-# Mostra o grau de relação linear entre variáveis, orientando a seleção de features.
+# Gráfico 3: Matriz de Correlação — todas as colunas numéricas com variância
+# Inclui agora alcohol_units e stress_score entre as features analisadas.
 colunas_num = df.select_dtypes(include=np.number).columns.tolist()
-colunas_heatmap = [c for c in colunas_num if df[c].nunique() > 5][:18]
-fig, ax = plt.subplots(figsize=(14, 10))
+colunas_heatmap = [c for c in colunas_num if df[c].nunique() > 5]
+fig, ax = plt.subplots(figsize=(16, 12))
 corr = df[colunas_heatmap].corr()
 mask = np.triu(np.ones_like(corr, dtype=bool))
 sns.heatmap(corr, mask=mask, annot=True, fmt=".2f", cmap="coolwarm",
-            center=0, linewidths=0.5, ax=ax, annot_kws={"size": 7})
-ax.set_title("Matriz de Correlação — Principais Variáveis Numéricas", fontsize=14, fontweight='bold')
+            center=0, linewidths=0.4, ax=ax, annot_kws={"size": 6})
+ax.set_title("Matriz de Correlação — Todas as Variáveis Numéricas", fontsize=14, fontweight='bold')
 plt.tight_layout()
 plt.savefig("grafico_3_matriz_correlacao.png")
 plt.close()
 print("       [OK] grafico_3_matriz_correlacao.png")
+
+# Gráfico 4: Boxplot + Strip — Consumo de Álcool vs Eficiência do Sono
+# O dataset usa sleep_efficiency em escala 0-1 → convertemos para % antes de plotar.
+# Os bins são ajustados ao range real do dataset (alcohol_units max ≈ 3.6 unidades).
+print("\n[INFO] Gerando gráficos analíticos adicionais...")
+df_alc_box = df[[col_alcohol, col_sleep_eff]].dropna().copy()
+df_alc_box['sleep_eff_pct'] = df_alc_box[col_sleep_eff] * 100  # escala 0-100%
+df_alc_box['alcohol_cat'] = pd.cut(
+    df_alc_box[col_alcohol],
+    bins=[-0.001, 0.05, 0.5, 1.0, 2.0, df_alc_box[col_alcohol].max() + 0.01],
+    labels=['Nenhuma', 'Muito baixo\n(≤0.5)', 'Baixo\n(0.5-1)', 'Moderado\n(1-2)', 'Alto\n(>2)']
+)
+corr_alc = df_alc_box[col_alcohol].corr(df_alc_box['sleep_eff_pct'])
+
+fig, ax = plt.subplots(figsize=(11, 6))
+palette = ['#48bb78', '#68d391', '#ecc94b', '#f6ad55', '#e53e3e']
+sns.boxplot(data=df_alc_box, x='alcohol_cat', y='sleep_eff_pct',
+            palette=palette, linewidth=1.5, width=0.5, ax=ax,
+            showfliers=False)
+# Strip plot para mostrar dispersão real dos pontos
+sns.stripplot(data=df_alc_box, x='alcohol_cat', y='sleep_eff_pct',
+              color='white', alpha=0.08, size=2.5, jitter=True, ax=ax)
+
+ax.set_title("Impacto do Álcool na Eficiência do Sono", fontsize=14, fontweight='bold')
+ax.set_xlabel("Nível de Consumo de Álcool (unidades)", fontsize=11)
+ax.set_ylabel("Eficiência do Sono (%)", fontsize=11)
+ax.axhline(75, color='#fc8181', linestyle='--', linewidth=1.8, label='Limiar saudável (75%)')
+ax.set_ylim(55, 105)
+
+# Anotar n por grupo
+for i, cat in enumerate(df_alc_box['alcohol_cat'].cat.categories):
+    n = (df_alc_box['alcohol_cat'] == cat).sum()
+    ax.text(i, 57, f'n={n}', ha='center', fontsize=8, color='#718096')
+
+ax.text(0.99, 0.03, f'r = {corr_alc:.3f}', transform=ax.transAxes,
+        fontsize=10, color='#a0aec0', ha='right',
+        bbox=dict(boxstyle='round,pad=0.3', facecolor='#1a202c', alpha=0.7))
+ax.legend()
+plt.tight_layout()
+plt.savefig("grafico_4_alcool_vs_eficiencia_sono.png", dpi=130)
+plt.close()
+print("       [OK] grafico_4_alcool_vs_eficiencia_sono.png")
+
 
 
 # =============================================================================
@@ -143,9 +186,38 @@ print("=" * 65)
 df[col_date] = pd.to_datetime(df[col_date])
 df = df.sort_values([col_user, col_date]).reset_index(drop=True)
 
+# =============================================================================
+# ENGENHARIA DE ATRIBUTOS: CÁLCULO DO ACWR (Séries Temporais)
+# Fórmula clássica de Habbett: Carga Aguda (7d) / Carga Crônica (28d)
+# Um ACWR > 1.5 indica que o atleta aumentou a carga rápido demais ("Danger Zone")
+# e deve elevar a probabilidade de ser classificado como Fadigado (Classe 0).
+# =============================================================================
+print("\n[INFO] Calculando ACWR (Acute:Chronic Workload Ratio)...")
+
+# Carga diária: usamos workout_minutes como proxy simplificado do volume de treino
+df['daily_load'] = df[col_workout_m]
+
+# Média móvel aguda (7 dias) por usuário — representa o estímulo recente
+# min_periods=1 evita NaN nas primeiras linhas de cada atleta no dataset
+df['acute_load_7d'] = df.groupby(col_user)['daily_load'].transform(
+    lambda x: x.rolling(window=7, min_periods=1).mean()
+)
+# Média móvel crônica (28 dias) por usuário — representa a capacidade basal acumulada
+df['chronic_load_28d'] = df.groupby(col_user)['daily_load'].transform(
+    lambda x: x.rolling(window=28, min_periods=1).mean()
+)
+# Razão Aguda/Crônica: epsilon (0.001) evita divisão por zero nos primeiros dias
+df['ACWR'] = df['acute_load_7d'] / (df['chronic_load_28d'] + 0.001)
+
+acwr_perigo = (df['ACWR'] > 1.5).sum()
+print(f"       [OK] ACWR calculado. Registros em 'Danger Zone' (ACWR > 1.5): "
+      f"{acwr_perigo} ({acwr_perigo / len(df) * 100:.1f}% do dataset)")
+
 # --- 3.2 Consumo de álcool do dia anterior (shift temporal por usuário) ---
 # O shift(1) dentro de cada grupo garante que só usamos dados passados,
 # evitando vazamento de dados futuros (data leakage).
+# Mantemos também o alcohol_units do dia atual como feature direta, pois
+# seu consumo impacta a qualidade do sono e recuperação do mesmo dia.
 df['alcohol_dia_anterior'] = (
     df.groupby(col_user)[col_alcohol].shift(1).fillna(0)
 )
@@ -174,15 +246,21 @@ df['perf_norm'] = (df['steps_norm'] + df['calories_norm']) / 2.0
 
 # --- 3.5 Calcular o Recovery Score do dia (t) ---
 # Recompensa Positiva: alta VFC + boa performance
-# Penalidade: estresse excessivo (>85) e sono insuficiente
-cond_stress_alto = (df[col_stress] > 85).astype(float)
-cond_sono_ruim   = ((df[col_sleep_dur] < 6.0) | (df[col_sleep_eff] < 75)).astype(float)
+# Penalidade: estresse excessivo (>85), sono insuficiente e álcool
+# A normalização do estresse é feita na escala 0-100 e a do álcool em doses.
+cond_stress_alto  = (df[col_stress] > 85).astype(float)
+cond_sono_ruim    = ((df[col_sleep_dur] < 6.0) | (df[col_sleep_eff] < 75)).astype(float)
+# Normalização contínua do estresse [0,1] e do álcool consumido no dia
+stress_norm   = (df[col_stress].clip(0, 100) / 100.0)
+alcohol_norm  = (df[col_alcohol].clip(0, 10) / 10.0)  # max referência = 10 doses
 
 df['recovery_score_raw'] = (
-    0.4 * df['hrv_norm'] +
-    0.4 * df['perf_norm'] -
-    0.3 * cond_stress_alto -
-    0.2 * cond_sono_ruim
+    0.4  * df['hrv_norm'] +
+    0.4  * df['perf_norm'] -
+    0.2  * cond_stress_alto -
+    0.15 * cond_sono_ruim -
+    0.15 * alcohol_norm -
+    0.1  * stress_norm
 )
 # Reescalar para [-1, 1]
 rs_min = df['recovery_score_raw'].min()
@@ -195,8 +273,19 @@ df['recovery_score'] = 2 * (df['recovery_score_raw'] - rs_min) / (rs_max - rs_mi
 df['target_recovery_score'] = df.groupby(col_user)['recovery_score'].shift(-1)
 
 # Variável alvo de classificação: 0=Fadigado, 1=Pronto (baseada no score t+1)
-# Fadigado se recovery_score do dia seguinte < 0 (abaixo da linha neutra)
-df['target_status_treino'] = np.where(df['target_recovery_score'] < 0, 0, 1)
+# A função classificar_fadiga aplica um sistema de pontuação duplo:
+#   +1 ponto se recovery_score do dia seguinte < 0 (abaixo da linha neutra)
+#   +1 ponto se ACWR do dia atual > 1.5 (carga excessiva — "Danger Zone")
+# Se a pontuação total >= 1 → Fadigado (0); caso contrário → Pronto (1).
+def classificar_fadiga(df_local):
+    """Classifica o status de treino considerando recovery score e carga acumulada (ACWR)."""
+    pontos = (
+        (df_local['target_recovery_score'] < 0).astype(int) +
+        (df_local['ACWR'] > 1.5).astype(int)
+    )
+    return np.where(pontos >= 1, 0, 1)
+
+df['target_status_treino'] = classificar_fadiga(df).astype(int)
 
 # Remover últimas linhas de cada usuário (onde t+1 não existe → NaN)
 df = df.dropna(subset=['target_recovery_score']).reset_index(drop=True)
@@ -206,6 +295,48 @@ contagem = df['target_status_treino'].value_counts()
 pct = (contagem / len(df) * 100).round(2)
 print(f"       Classe 0 (Fadigado): {contagem.get(0,0):>6} ({pct.get(0,0):.2f}%)")
 print(f"       Classe 1 (Pronto):   {contagem.get(1,0):>6} ({pct.get(1,0):.2f}%)")
+
+# Gráfico 5: Heatmap Estresse × Álcool → Recovery Score médio
+# Responde: "Qual combinação de estresse e álcool mais compromete a recuperação?"
+print("\n[INFO] Gerando heatmap Estresse x Álcool...")
+df_hm = df[[col_stress, col_alcohol, 'recovery_score']].dropna().copy()
+df_hm['stress_bin'] = pd.cut(df_hm[col_stress],
+    bins=[0, 25, 50, 75, 100], labels=['0-25', '26-50', '51-75', '76-100'])
+df_hm['alcohol_bin'] = pd.cut(df_hm[col_alcohol],
+    bins=[-0.1, 0, 1, 3, 10], labels=['0', '1', '2-3', '4+'])
+pivot = df_hm.groupby(['stress_bin', 'alcohol_bin'], observed=True)['recovery_score'].mean().unstack()
+fig, ax = plt.subplots(figsize=(9, 6))
+sns.heatmap(pivot, annot=True, fmt=".3f", cmap="RdYlGn",
+            center=0, linewidths=0.8, ax=ax, annot_kws={"size": 11, "weight": "bold"})
+ax.set_title("Heatmap: Estresse × Álcool → Recovery Score Médio", fontsize=14, fontweight='bold')
+ax.set_xlabel("Doses de Álcool")
+ax.set_ylabel("Nível de Estresse (0-100)")
+plt.tight_layout()
+plt.savefig("grafico_5_heatmap_estresse_alcool_recovery.png")
+plt.close()
+print("       [OK] grafico_5_heatmap_estresse_alcool_recovery.png")
+
+# Gráfico 6: Série Temporal — Recovery Score médio semanal
+# Mostra a evolução temporal do estado de recuperação da população do dataset.
+print("\n[INFO] Gerando série temporal do Recovery Score...")
+df_ts = df[[col_date, 'recovery_score']].dropna().copy()
+df_ts['semana'] = df_ts[col_date].dt.to_period('W').apply(lambda r: r.start_time)
+ts_weekly = df_ts.groupby('semana')['recovery_score'].mean().reset_index()
+fig, ax = plt.subplots(figsize=(13, 5))
+ax.fill_between(ts_weekly['semana'], ts_weekly['recovery_score'],
+                alpha=0.15, color='#63b3ed')
+ax.plot(ts_weekly['semana'], ts_weekly['recovery_score'],
+        color='#63b3ed', linewidth=2.2, marker='o', markersize=4)
+ax.axhline(0, color='#aaa', linestyle='--', linewidth=1.2, label='Linha neutra (0)')
+ax.set_title("Evolução Temporal do Recovery Score Médio Semanal", fontsize=14, fontweight='bold')
+ax.set_xlabel("Semana")
+ax.set_ylabel("Recovery Score Médio")
+ax.legend()
+plt.xticks(rotation=30)
+plt.tight_layout()
+plt.savefig("grafico_6_serie_temporal_recovery.png")
+plt.close()
+print("       [OK] grafico_6_serie_temporal_recovery.png")
 
 
 # =============================================================================
@@ -218,11 +349,15 @@ print("FASE 3: PRÉ-PROCESSAMENTO DE DADOS")
 print("=" * 65)
 
 # Colunas que NÃO são features do modelo
-excluir = [col_user, col_date, col_alcohol, col_workout_t,
-           'Status_Treino', 'alcohol_dia_anterior',
+# Mantemos col_alcohol (alcohol_units) e alcohol_dia_anterior como features;
+# apenas excluímos identificadores, targets e variáveis auxiliares de normalização.
+excluir = [col_user, col_date, col_workout_t,
+           'Status_Treino',
            'hrv_norm', 'steps_norm', 'calories_norm', 'perf_norm',
            'recovery_score_raw', 'recovery_score',
-           'target_recovery_score', 'target_status_treino']
+           'target_recovery_score', 'target_status_treino',
+           # Colunas intermediárias do ACWR: excluímos para manter apenas a feature final
+           'daily_load', 'acute_load_7d', 'chronic_load_28d']
 
 colunas_feature = [
     c for c in df.columns
